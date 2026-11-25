@@ -1,0 +1,16 @@
+__pycache__/
+*.py[cod]
+.pytest_cache/
+.ruff_cache/
+.mypy_cache/
+.venv/
+.env
+dist/
+build/
+*.egg-info/
+.DS_Store
+.idea/
+
+
+.env.task-service
+data/task-tracking-*.sqlite3*
