@@ -46,7 +46,7 @@ PDF、DOCX 和 XLSX 的正文翻译沿用中文目标提示词。独立图片翻
 
 先通过 File Service 上传文件取得真实 `file_id`。REST、网页和 MCP 共用任务、缓存和文件权限检查，可跨接口查询同一任务。接入同级 File Agent 时，在其 `FILE_AGENT_MCP_SERVERS` 中增加 `file_translation` 地址，并将该名称加入 `FILE_AGENT_ENABLED_MCP_SERVERS`。
 
-登录用户通过 File Agent 调用时，需要在个人工具箱启用官方“文件翻译”。File Agent 的 `TASK_SERVICE_TRUSTED_PROVIDERS` 应包含 `file_translation`，对应的 `FILE_AGENT_MCP_SERVER_HEADERS` 项使用本服务 `INTERNAL_SERVICE_TOKEN` 作为 Bearer 凭据。两个旧处理器使用各自私有环境中的 `TRANSLATION_SERVICE_TOKEN` 提交同一用户的任务。所有服务端凭据都通过私有环境配置。
+登录用户通过 File Agent 调用时，需要在个人工具箱启用官方“文件翻译”。File Agent 的 `TASK_SERVICE_TRUSTED_PROVIDERS` 应包含 `file_translation`，对应的 `FILE_AGENT_MCP_SERVER_HEADERS` 项使用本服务 `INTERNAL_SERVICE_TOKEN` 作为 Bearer 凭据。所有服务端凭据都通过私有环境配置。
 
 各调用方需要同步的文件、配置及发布顺序见[接入改动清单](INTEGRATION-CHANGES.md)。
 
@@ -121,7 +121,7 @@ Content-Type: application/json
 
 Compose 部署可将任务跟踪变量放入 `.env`。若中央任务服务已有本服务的回调配置，请将 provider `file-translation` 的 `base_url` 更新为可达的 8035 地址。
 
-发布时先确认已迁移的任务数据库可由翻译容器访问，再重建翻译容器以加载新环境。中心 `TASK_SERVICE_PROVIDERS` 中此 provider 的 token 与翻译服务的 `TASK_SERVICE_TOKEN` 配对。File Agent 和旧处理器使用单独的 `INTERNAL_SERVICE_TOKEN`；更新这些客户端后，使用同一登录账户在网页和聊天各翻译一份文档，核对译文和任务中心状态。
+发布时先确认已迁移的任务数据库可由翻译容器访问，再重建翻译容器以加载新环境。中心 `TASK_SERVICE_PROVIDERS` 中此 provider 的 token 与翻译服务的 `TASK_SERVICE_TOKEN` 配对。File Agent 访问 MCP 使用单独的 `INTERNAL_SERVICE_TOKEN`。发布后在网页和聊天各翻译一份文档，核对译文和任务中心状态。
 
 业务任务在共用执行边界登记，因此网页和 MCP 不会分别重复登记。状态与待发送快照保存在 PostgreSQL，后台报送并支持中央轮询校准。内部 `/internal/task-tracking/*` 使用本服务专用凭据，供任务服务读取，不需要开放到公共代理。
 
