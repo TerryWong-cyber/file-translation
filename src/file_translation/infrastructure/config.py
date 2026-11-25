@@ -31,7 +31,7 @@ class Settings:
         default_factory=lambda: os.getenv("FILE_TRANSLATION_ENVIRONMENT", "development")
     )
     host: str = field(default_factory=lambda: os.getenv("FILE_TRANSLATION_HOST", "0.0.0.0"))
-    port: int = field(default_factory=lambda: int(os.getenv("FILE_TRANSLATION_PORT", "9999")))
+    port: int = field(default_factory=lambda: int(os.getenv("FILE_TRANSLATION_PORT", "8035")))
     log_level: str = field(
         default_factory=lambda: os.getenv("FILE_TRANSLATION_LOG_LEVEL", "INFO").upper()
     )
@@ -55,4 +55,21 @@ class Settings:
     )
     http_timeout_seconds: float = field(
         default_factory=lambda: float(os.getenv("FILE_TRANSLATION_HTTP_TIMEOUT_SECONDS", "60"))
+    )
+    url_import_allowed_hosts: list[str] = field(
+        default_factory=lambda: _csv("FILE_TRANSLATION_URL_IMPORT_ALLOWED_HOSTS")
+    )
+    mcp_allowed_hosts: list[str] = field(
+        default_factory=lambda: _csv(
+            "MCP_ALLOWED_HOSTS",
+            "localhost,localhost:*,127.0.0.1,127.0.0.1:*,[::1],[::1]:*,"
+            "file-translation,file-translation:*,host.docker.internal,host.docker.internal:*",
+        )
+    )
+    mcp_allowed_origins: list[str] = field(
+        default_factory=lambda: _csv(
+            "MCP_ALLOWED_ORIGINS",
+            "http://localhost,http://localhost:*,http://127.0.0.1,http://127.0.0.1:*,"
+            "http://[::1],http://[::1]:*",
+        )
     )

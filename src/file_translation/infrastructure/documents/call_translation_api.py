@@ -327,6 +327,7 @@ def translate_image_content(content, filename, language="any_zh", segment=False)
     import httpx
 
     from file_translation.infrastructure.file_service_client import FileServiceClient
+    from file_translation.infrastructure.upstream import delegated_headers
 
     async def translate():
         files = FileServiceClient()
@@ -339,6 +340,7 @@ def translate_image_content(content, filename, language="any_zh", segment=False)
             )
             response = await client.post(
                 IMAGE_TRANSLATION_URL,
+                headers=delegated_headers("FILE_TRANSLATION_IMAGE_SERVICE_TOKEN"),
                 json={"image_url": source["file_url"], "language": language, "segment": segment},
             )
             response.raise_for_status()

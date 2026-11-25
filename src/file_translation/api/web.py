@@ -10,8 +10,9 @@ from fastapi import APIRouter, BackgroundTasks, File, HTTPException, Request, Up
 from fastapi.responses import JSONResponse
 from pydantic import BaseModel, ConfigDict, Field
 
-from file_translation.api.router import ContainerDependency, _submit
-from file_translation.api.schemas import TaskResponse, TranslationRequest
+from file_translation.api.dependencies import ContainerDependency
+from file_translation.api.translation import submit_translation
+from file_translation.contracts.translation import TaskResponse, TranslationRequest
 
 router = APIRouter(prefix="/api/web/documents", tags=["translation-workbench"])
 MAX_UPLOAD_BYTES = 20 * 1024 * 1024
@@ -69,7 +70,7 @@ async def translate_document(
     background_tasks: BackgroundTasks,
     container: ContainerDependency,
 ):
-    return await _submit(
+    return await submit_translation(
         TranslationRequest(file_id=body.file_id, language=body.language, is_convert_to_image=True),
         background_tasks,
         container,

@@ -6,9 +6,10 @@ import httpx
 import pytest
 
 from file_storage import REPORT_ID, MemoryFiles
-from file_translation.api import router
+from file_translation.api import files
 from file_translation.application.services import TranslationService
 from file_translation.domain.models import SourceFileNotFoundError, TranslationCommand
+from file_translation.infrastructure.config import Settings
 from file_translation.infrastructure.repositories import InMemoryTaskRepository
 from file_translation.infrastructure.storage import FileServiceStorage
 from file_translation.infrastructure.url_files import RemoteFile
@@ -29,13 +30,18 @@ async def test_ordinary_old_url_is_acquired_then_uploaded_as_a_new_copy(monkeypa
         assert filename == "report.pdf" and content.read() == b"source"
         return {"file_id": str(uuid4())}
 
-    monkeypatch.setattr(router, "fetch_file", fetch)
-    container = SimpleNamespace(storage=SimpleNamespace(files=SimpleNamespace(upload=upload)))
-    request = router.URLImportRequest(
+    monkeypatch.setattr(files, "fetch_file", fetch)
+    request = files.URLImportRequest(
         file_url="https://oss.toolup.cn/file/old/report.pdf?signature=original"
     )
-    first = await router.import_url(request, container)
-    second = await router.import_url(request, container)
+    async with httpx.AsyncClient() as client:
+        container = SimpleNamespace(
+            storage=SimpleNamespace(files=SimpleNamespace(upload=upload)),
+            settings=Settings(),
+            http_client=client,
+        )
+        first = await files.import_url(request, container)
+        second = await files.import_url(request, container)
     assert first["file_id"] != second["file_id"]
     assert all(stream.closed for stream in streams)
 

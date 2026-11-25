@@ -93,6 +93,10 @@ def test_api_uses_http_error_codes() -> None:
         )
         assert invalid.status_code == 422
 
+        mismatch = client.post("/process_file/docx/translation", json={"file_id": REPORT_ID})
+        assert mismatch.status_code == 422
+        assert mismatch.json() == {"detail": "Expected a docx file, got report.pdf"}
+
 
 def test_retry_endpoint_creates_new_task_without_clearing_history() -> None:
     settings = Settings(task_backend="memory")

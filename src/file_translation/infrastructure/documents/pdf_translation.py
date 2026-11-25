@@ -2,6 +2,7 @@ import io
 import os
 import time
 from concurrent.futures import ThreadPoolExecutor
+from contextvars import copy_context
 
 import cv2
 import fitz
@@ -129,7 +130,10 @@ def add_translated_images(page_image_spans, file_key, language="any_zh"):
     # 使用线程池并发执行任务
     with ThreadPoolExecutor() as executor:
         # 提交所有任务并获取结果
-        results = list(executor.map(lambda args: process_image_span(*args), task_params))
+        futures = [
+            executor.submit(copy_context().run, process_image_span, *args) for args in task_params
+        ]
+        results = [future.result() for future in futures]
 
     # 组织结果
     results_iter = iter(results)  # 创建一个 results 列表的迭代器
@@ -268,6 +272,7 @@ def translate_pdf(
         page_fill_images = None
         if is_process_images:
             future_add_images = executor.submit(
+                copy_context().run,
                 add_translated_images,
                 page_image_spans=page_image_spans,
                 file_key=file_key,

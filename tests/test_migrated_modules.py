@@ -24,6 +24,7 @@ from file_translation.infrastructure.documents.xlsx_editor import (
     extract_xlsx_texts,
     modify_xlsx_elements,
 )
+from file_translation.infrastructure.service_identity import user_scope
 
 
 def test_docx_editor_roundtrip() -> None:
@@ -78,7 +79,8 @@ def test_pdf_span_failure_is_not_silently_copied(
         pdf_translation.add_translated_texts([[{"text": "Hello world"}]])
 
 
-def test_image_translation_accepts_current_rest_contract(monkeypatch):
+@pytest.mark.parametrize("owner", [None, "alice"])
+def test_image_translation_accepts_current_rest_contract(monkeypatch, owner):
     from unittest.mock import AsyncMock
 
     from file_translation.infrastructure.file_service_client import FileServiceClient
@@ -88,11 +90,14 @@ def test_image_translation_accepts_current_rest_contract(monkeypatch):
     monkeypatch.setattr(FileServiceClient, "upload", AsyncMock(return_value=source))
     monkeypatch.setattr(FileServiceClient, "download_bytes", AsyncMock(return_value=b"translated"))
     client_class = httpx.AsyncClient
+    monkeypatch.setenv("FILE_TRANSLATION_IMAGE_SERVICE_TOKEN", "image-token")
 
     def handle(request):
         import json
 
         payload = json.loads(request.content)
+        assert request.headers.get("X-User-ID") == owner
+        assert request.headers.get("Authorization") == ("Bearer image-token" if owner else None)
         assert payload == {"image_url": source["file_url"], "language": "any_zh", "segment": False}
         return httpx.Response(200, json={"status": "success", "files": [output], "data": []})
 
@@ -101,18 +106,23 @@ def test_image_translation_accepts_current_rest_contract(monkeypatch):
         "AsyncClient",
         lambda **kwargs: client_class(transport=httpx.MockTransport(handle), **kwargs),
     )
-    original, result, content, data = call_translation_api.translate_image_content(
-        b"image", "a.png"
-    )
+    with user_scope(owner):
+        original, result, content, data = call_translation_api.translate_image_content(
+            b"image", "a.png"
+        )
     assert original == source and result == output and content == b"translated" and data == []
 
 
 @pytest.mark.asyncio
-async def test_direct_image_translation_accepts_current_rest_contract():
+async def test_direct_image_translation_accepts_current_rest_contract(monkeypatch):
+    monkeypatch.setenv("FILE_TRANSLATION_IMAGE_SERVICE_TOKEN", "image-token")
+
     def respond(request):
         import json
 
         payload = json.loads(request.content)
+        assert request.headers["Authorization"] == "Bearer image-token"
+        assert request.headers["X-User-ID"] == "alice"
         assert set(payload) == {"image_url", "language", "segment"}
         return httpx.Response(
             200,
@@ -125,7 +135,8 @@ async def test_direct_image_translation_accepts_current_rest_contract():
 
     async with httpx.AsyncClient(transport=httpx.MockTransport(respond)) as client:
         translator = LayoutDocumentTranslator(client, Settings(), MemoryFiles({A_ID: b"image"}))
-        result = await translator.translate_image(TranslationCommand(A_ID))
+        with user_scope("alice"):
+            result = await translator.translate_image(TranslationCommand(A_ID))
     assert result.files[0]["file_id"] == REPORT_ID and result.translations == []
 
 

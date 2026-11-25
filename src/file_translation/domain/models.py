@@ -85,8 +85,13 @@ class StorageUnavailableError(TranslationError):
 
 
 class UnsupportedFileTypeError(TranslationError):
-    def __init__(self, key: str) -> None:
-        super().__init__(f"Unsupported file type: {key}")
+    def __init__(self, key: str, *, expected: FileType | None = None) -> None:
+        message = (
+            f"Expected a {expected.value} file, got {key}"
+            if expected
+            else f"Unsupported file type: {key}"
+        )
+        super().__init__(message)
 
 
 class SourceFileNotFoundError(TranslationError):

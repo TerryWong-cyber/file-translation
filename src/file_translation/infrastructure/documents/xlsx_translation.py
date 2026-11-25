@@ -1,5 +1,6 @@
 import time
 from concurrent.futures import ThreadPoolExecutor
+from contextvars import copy_context
 
 import cv2
 
@@ -67,7 +68,9 @@ def translate_xlsx(
         future_add_images = None
         if is_process_image:
             image_name_map_data = extract_xlsx_images(file_input, file_key)
-            future_add_images = executor.submit(add_translated_images, image_name_map_data)
+            future_add_images = executor.submit(
+                copy_context().run, add_translated_images, image_name_map_data
+            )
 
         translated_texts_map = future_add_texts.result()
         print("translated_texts_map", translated_texts_map)

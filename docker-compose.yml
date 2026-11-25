@@ -1,0 +1,20 @@
+services:
+  file-translation:
+    build:
+      context: .
+      args:
+        PYTHON_IMAGE: "${FILE_TRANSLATION_DOCKER_BASE_IMAGE:-python:3.12-slim}"
+      pull: false
+    init: true
+    restart: unless-stopped
+    env_file: .env
+    environment:
+      FILE_TRANSLATION_HOST: 0.0.0.0
+      FILE_TRANSLATION_PORT: "${FILE_TRANSLATION_PORT:-8035}"
+      FILE_TRANSLATION_REDIS_URL: "${FILE_TRANSLATION_DOCKER_REDIS_URL:-${FILE_TRANSLATION_REDIS_URL:-redis://host.docker.internal:6379/0}}"
+      FILE_TRANSLATION_IMAGE_TRANSLATION_URL: "${FILE_TRANSLATION_DOCKER_IMAGE_TRANSLATION_URL:-${FILE_TRANSLATION_IMAGE_TRANSLATION_URL:-http://host.docker.internal:8030/llm/image-translate}}"
+      FILE_TRANSLATION_MODEL_CHAT_URL: "${FILE_TRANSLATION_DOCKER_MODEL_CHAT_URL:-${FILE_TRANSLATION_MODEL_CHAT_URL:-http://host.docker.internal:5057/v1/chat/completions}}"
+    ports:
+      - "${FILE_TRANSLATION_PORT:-8035}:${FILE_TRANSLATION_PORT:-8035}"
+    extra_hosts:
+      - "host.docker.internal:host-gateway"

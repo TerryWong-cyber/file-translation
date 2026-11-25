@@ -1,6 +1,7 @@
 import os
 import time
 from concurrent.futures import ThreadPoolExecutor
+from contextvars import copy_context
 from io import BytesIO
 
 import cv2
@@ -72,7 +73,7 @@ def translate_docx(
         future_add_texts = executor.submit(batch_translate_texts, full_texts)
         future_add_images = None
         if process_image:
-            future_add_images = executor.submit(add_translated_images, full_images)
+            future_add_images = executor.submit(copy_context().run, add_translated_images, full_images)
 
         translated_texts_map = future_add_texts.result()
         print("translated_texts_map", translated_texts_map)

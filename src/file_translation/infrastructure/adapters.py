@@ -9,6 +9,7 @@ import httpx
 from file_translation.application.ports import DocumentConverter, DocumentTranslator
 from file_translation.domain.models import FileType, TranslationCommand, TranslationResult
 from file_translation.infrastructure.config import Settings
+from file_translation.infrastructure.upstream import delegated_headers
 
 
 class LayoutDocumentTranslator(DocumentTranslator):
@@ -64,6 +65,7 @@ class LayoutDocumentTranslator(DocumentTranslator):
         source = await self._storage.resolve(command.file_id)
         response = await self._http.post(
             self._settings.image_translation_url,
+            headers=delegated_headers("FILE_TRANSLATION_IMAGE_SERVICE_TOKEN"),
             json={
                 "image_url": source["file_url"],
                 "language": command.options.language,
@@ -94,8 +96,10 @@ class HttpDocumentConverter(DocumentConverter):
             if not base:
                 return []
             source = await self._storage.resolve(file_id)
+            headers = delegated_headers("FILE_TRANSLATION_CONVERTER_TOKEN")
             response = await self._http.post(
                 base + "/api/files/import-url",
+                headers=headers,
                 json={"file_url": source["file_url"], "filename": source["filename"]},
             )
             response.raise_for_status()
@@ -103,14 +107,16 @@ class HttpDocumentConverter(DocumentConverter):
             if "pdf" not in item["targets"]:
                 return []
             response = await self._http.post(
-                base + f"/api/files/{item['id']}/convert", json={"target": "pdf"}
+                base + f"/api/files/{item['id']}/convert", json={"target": "pdf"}, headers=headers
             )
             response.raise_for_status()
             job = response.json()
             async with asyncio.timeout(self._settings.http_timeout_seconds):
                 while job["status"] in {"queued", "converting"}:
                     await asyncio.sleep(0.5)
-                    response = await self._http.get(base + f"/api/jobs/{job['id']}")
+                    response = await self._http.get(
+                        base + f"/api/jobs/{job['id']}", headers=headers
+                    )
                     response.raise_for_status()
                     job = response.json()
             if job["status"] != "completed" or not job.get("files"):
